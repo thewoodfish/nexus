@@ -1,0 +1,95 @@
+[package]
+name = "demo1"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.93"
+license = "Apache-2.0"
+publish = false
+# Binaries and tests are listed explicitly so model-dependent tests can be gated.
+autobins = false
+autotests = false
+
+[features]
+# Tier 1 tests (docs/SPEC.md §11.0): need model weights in DEMO1_MODEL_DIR.
+model-tests = []
+
+[dependencies]
+anyhow = "=1.0.105"
+# No `accelerate` or `mkl` feature: BLAS backends would weaken the determinism rules (§6).
+candle-core = "=0.11.1"
+candle-nn = "=0.11.1"
+candle-transformers = "=0.11.1"
+clap = { version = "=4.6.10", features = ["derive", "env"] }
+crc32fast = "=1.5.6"
+rand = "=0.9.5"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+thiserror = "=2.0.27"
+# Same version candle-core uses; 1.0 would be built a second time.
+tokenizers = { version = "=0.23.1", default-features = false, features = ["fancy-regex"] }
+tracing = "=0.1.45"
+tracing-subscriber = { version = "=0.3.24", features = ["env-filter"] }
+ureq = "=3.6.1"
+
+[dev-dependencies]
+proptest = "=1.12.0"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+# Unoptimised tensor kernels are unusably slow, and tests must run the same
+# arithmetic as the release binaries.
+[profile.dev]
+opt-level = 3
+debug = "line-tables-only"
+
+[profile.release]
+debug = false
+
+[[bin]]
+name = "stage"
+path = "src/stage/main.rs"
+
+[[bin]]
+name = "driver"
+path = "src/driver/main.rs"
+
+[[bin]]
+name = "fetch_model"
+path = "src/bin/fetch_model.rs"
+
+# Tier 0: no weights needed.
+[[test]]
+name = "determinism"
+
+[[test]]
+name = "wire_roundtrip"
+
+[[test]]
+name = "rope_equivalence"
+
+# Tier 1: weights needed.
+[[test]]
+name = "smoke"
+required-features = ["model-tests"]
+
+[[test]]
+name = "reference"
+required-features = ["model-tests"]
+
+[[test]]
+name = "inprocess"
+required-features = ["model-tests"]
+
+[[test]]
+name = "twoproc"
+required-features = ["model-tests"]
+
+[[test]]
+name = "recovery"
+required-features = ["model-tests"]
+
+[[test]]
+name = "gold_tolerance"
+required-features = ["model-tests"]

@@ -1,0 +1,4 @@
+# Determinism (docs/SPEC.md §6): both rayon and candle's matmul read this.
+# Applies to anything started through cargo; processes they spawn inherit it.
+[env]
+RAYON_NUM_THREADS = "1"
